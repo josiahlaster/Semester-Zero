@@ -1,5 +1,8 @@
 extends CharacterBody2D
 
+signal died
+signal respawned
+
 const Burst = preload("res://scripts/impact_burst.gd")
 const SPEED := 265.0
 const JUMP_VELOCITY := -480.0
@@ -34,6 +37,7 @@ var _air_dash := true
 
 func _ready() -> void:
 	add_to_group("player")
+	GameplayMusic.start_level(self)
 	last_checkpoint_pos = global_position
 	_fit_camera_to_room()
 	anim.play("idle")
@@ -150,6 +154,8 @@ func take_hit(from: Vector2) -> void:
 	if _invulnerable > 0 or _dash_left > 0 or health == 0:
 		return
 	health -= 1
+	if health == 0:
+		died.emit()
 	$Hit.play()
 	_invulnerable = 1.1
 	_stagger_left = 0.17 if health > 0 else 0.78
@@ -232,3 +238,4 @@ func respawn() -> void:
 	camera.force_update_scroll()
 	_animate()
 	queue_redraw()
+	respawned.emit()

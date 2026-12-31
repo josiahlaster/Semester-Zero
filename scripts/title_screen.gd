@@ -1,5 +1,8 @@
 extends "res://scripts/menu_base.gd"
 
+const QUAD := preload("res://assets/BackGrounds/campus_quad.png")
+const TitleDuel := preload("res://scripts/title_duel.gd")
+
 # Seven-pixel letterforms keep the two rows of the logo on the same grid.
 const LETTERS := {
 	"S": [62, 127, 96, 124, 62, 7, 3, 127, 62],
@@ -14,34 +17,36 @@ var menu := Control.new()
 var controls: Panel
 var learn: Button
 var pointer := 0.0
-var navigation: Label
 var bindings: Array[Label] = []
 const ACTIONS := ["move", "jump", "dash", "attack", "interact", "notebook", "cancel"]
 
 func _ready() -> void:
+	GameplayMusic.start_menu()
+	tree_exiting.connect(GameplayMusic.fade_out)
+	backdrop = QUAD
 	texture_filter = TEXTURE_FILTER_NEAREST
 	add_child(menu)
-	_hero(self, Vector2(748, 613), 4)
-	_text(menu, "MATH RUNNER", Rect2(90, 307, 504, 54), 48, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	menu.add_child(TitleDuel.new())
 	var start := _button(menu, "NEW GAME", Rect2(164, 389, 356, 55), _start)
 	learn = _button(menu, "HOW TO PLAY", Rect2(164, 455, 356, 55), _show_controls)
-	var leave := _button(menu, "EXIT", Rect2(164, 521, 356, 55), get_tree().quit)
+	var leave := _button(menu, "EXIT", Rect2(164, 521, 356, 55), _quit)
 	for button in [start, learn, leave]:
 		button.focus_entered.connect(func(): pointer = button.position.y + 27)
 	_cycle([start, learn, leave])
-	_text(self, "MATH 1100    /    DEMO", Rect2(36, 650, 400, 40), 26, LILAC)
-	navigation = _text(self, "", Rect2(580, 650, 660, 40), 26, WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
-	Controls.device_changed.connect(_refresh_prompts)
-	_refresh_prompts()
+	_text(self, "DEMO", Rect2(36, 650, 400, 40), 26, LILAC)
 
 func _refresh_prompts() -> void:
-	var move := "STICK / D-PAD" if Controls.using_pad else "ARROW KEYS"
-	navigation.text = "%s    Select         %s    Confirm" % [move, Controls.label("accept").to_upper()]
 	for i in bindings.size():
 		bindings[i].text = Controls.label(ACTIONS[i])
 
 func _start() -> void:
 	GameManager.transition_to_scene("res://scenes/Opening.tscn")
+
+func _quit() -> void:
+	GameManager.is_transitioning = true
+	GameplayMusic.fade_out(0.25)
+	await get_tree().create_timer(0.35).timeout
+	get_tree().quit()
 
 func _show_controls() -> void:
 	menu.hide()
@@ -52,6 +57,7 @@ func _show_controls() -> void:
 		for i in ACTIONS.size():
 			bindings.append(_text(controls, "", Rect2(36, 85 + 40 * i, 220, 36), 31, MINT))
 			_text(controls, actions[i], Rect2(270, 85 + 40 * i, 335, 36), 31)
+		Controls.device_changed.connect(_refresh_prompts)
 		_refresh_prompts()
 		_text(controls, "Expose enemy shields, then solve for x.", Rect2(36, 384, 570, 38), 31, LILAC)
 		_button(controls, "BACK", Rect2(36, 450, 558, 54), _back)
@@ -69,15 +75,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	super()
-	draw_rect(Rect2(0, 630, 1280, 90), Color("06051b94"))
+	# Fade the bright classroom windows behind the menu, keeping the monument lit.
+	var shade := Color("060522a8")
+	var clear := Color(shade, 0)
+	draw_rect(Rect2(0, 0, 480, 720), shade)
+	draw_polygon(PackedVector2Array([Vector2(480, 0), Vector2(740, 0), Vector2(740, 720), Vector2(480, 720)]),
+		PackedColorArray([shade, clear, clear, shade]))
 	if not menu.visible:
 		return
-	_word("SEMESTER", Vector2(90, 64), Vector2(8, 8), Color("ffffff"), Color("b1ceff"))
-	_word("ZERO", Vector2(94, 160), Vector2(16, 15), Color("aaffff"), Color("2596f6"))
+	_word("SEMESTER", Vector2(90, 88), Vector2(8, 8), Color("ffffff"), Color("b1ceff"))
+	_word("ZERO", Vector2(94, 184), Vector2(16, 15), Color("aaffff"), Color("2596f6"))
 	for side: int in [-1, 1]:
-		var x := 342 + side * 183
-		draw_rect(Rect2(x - 43, 334, 86, 4), BLUE)
-		draw_rect(Rect2(x + side * 54 - 4, 332, 8, 8), BLUE)
 		var cursor_x := 342 + side * (202 + roundi(3 * sin(clock * 5)))
 		for y in range(-3, 4):
 			draw_rect(Rect2(cursor_x + side * abs(y) * 4, pointer + y * 4, 8, 4), MINT)

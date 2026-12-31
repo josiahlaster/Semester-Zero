@@ -122,6 +122,7 @@ func transition_to_scene(scene_path: String) -> void:
 	is_transitioning = true
 
 	# Fade to black
+	GameplayMusic.fade_out(0.5)
 	var fade_out := create_tween()
 	fade_out.tween_property(_transition_rect, "modulate:a", 1.0, 0.5)
 	await fade_out.finished

@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 Controls="*res://scripts/controls.gd"
+GameplayMusic="*res://scripts/gameplay_music.gd"
 GameManager="*res://scripts/game_manager.gd"
 Notebook="*res://scripts/notebook_ui.gd"
 

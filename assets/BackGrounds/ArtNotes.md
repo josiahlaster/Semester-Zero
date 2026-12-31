@@ -1,6 +1,20 @@
 # Semester Zero artwork
 
-The built-in image generator produced these two background textures. Godot draws the menu, lettering, player, Calculator Virus and other moving elements separately.
+The built-in image generator produced the following background textures. Godot draws the menu, lettering, player, Calculator Virus and other moving elements separately.
+
+## Main menu courtyard
+
+`res://assets/BackGrounds/campus_quad.png`
+
+The campus photograph supplied for the main menu guided the building, statue and landscaping. The existing night campus image supplied the color and pixel art reference.
+
+### Final prompt
+
+Create a finished wide 16:9 pixel art title screen BACKGROUND for a Godot game, edge to edge. Recreate the actual red-brick academic hall and bronze statue from the FIRST reference photo in the lovely hand-pixelled night style of the SECOND reference. Use the first photo as the definitive location and architecture, the second image only for the pixel technique, enchanted moonlight and palette.
+
+The signature view must be immediately recognizable. Low angle looking straight across the brick plaza. One imposing life-size bronze statue of a dignified suited man standing, fully visible on its tall square dark stone plinth with a stepped base and a discreet blank plaque, beautifully outlined at night in pale cool silver blue and warm gold reflected highlights. It stands precisely in front of the tall narrow arched window in the middle of the red-brick academic building, just like photo 1. Preserve the symmetrical long low rectangular facade of the actual building, two main rows of evenly spaced rectangular sash windows over a pale stone ground floor, vertical cream stone trim, shallow slate roof, and one shallow triangular central pediment. Both wings stretch out from this central architectural axis. Long low raised brick planters filled with vibrant crimson flowering shrubs and green foliage on both sides frame a broad brick path receding to the base of the monument. Small classic lamps cast warm amber pools of light on the brick path, some classroom windows lit at night, some reflecting the sky. A rich indigo starry sky, pixel clouds with a violet glow near the horizon, small glittering golden crescent moon in the upper right. Atmospheric light, cinematic sense of mystery, crisp pixel-art clusters like a lovingly made 16-bit adventure game portrayed in 480x270 pixels then upscaled nearest-neighbor.
+
+Important menu layout: treat this as extending the photo sideways to the LEFT. The whole building's centerline, pediment apex, path vanishing point and statue are aligned at 74% across the full frame, in the middle of the right half, leaving an uninterrupted quieter, much darker left 42% of this same scene for a future title. The left side should have very dark indigo sky, a shadowed leafy tree and unlit brick facade, naturally part of the scene. Show both wings even if the rightmost windows run off the right edge. The statue must be large and prominent, a strong separate silhouette lit against the facade. Leave at least the bottom 22% of the image as a broad, level foreground brick plaza in perspective with beautiful muted violet and gold highlights. No foreground obstruction. No overlay, typography, logo, frame, lettering, title, UI, labels or watermark. No people other than the single bronze monument. No tower, no clock, no gothic architecture, no new spires, no Roman columns or grand stairs. No photorealism or smooth vector shading.
 
 ## Night campus
 

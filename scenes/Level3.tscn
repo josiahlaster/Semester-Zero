@@ -61,7 +61,13 @@ script = ExtResource("ledge")
 position = Vector2(150, 648)
 
 [node name="RootCrawler" parent="." instance=ExtResource("crawler")]
-position = Vector2(665, 672)
+position = Vector2(570, 672)
+
+[node name="RootCrawler2" parent="." instance=ExtResource("crawler")]
+position = Vector2(850, 672)
+
+[node name="RootCrawler3" parent="." instance=ExtResource("crawler")]
+position = Vector2(1130, 672)
 
 [node name="Gate" type="StaticBody2D" parent="."]
 position = Vector2(1240, 336)
@@ -131,7 +137,7 @@ offset_bottom = 86.0
 theme_override_font_sizes/font_size = 17
 theme_override_colors/font_color = Color(0.61, 1, 0.83, 1)
 theme_override_constants/outline_size = 5
-text = "ROOM 03   /   Defeat the Root Crawler"
+text = "ROOM 03   /   Root Crawlers defeated   0 / 3"
 horizontal_alignment = 1
 
 [node name="EquationPopup" parent="." instance=ExtResource("quiz")]

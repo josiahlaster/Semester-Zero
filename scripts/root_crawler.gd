@@ -6,7 +6,10 @@ const Burst = preload("res://scripts/impact_burst.gd")
 const WARNING := Color("ff526f")
 const MINT := Color("83ff86")
 const REACH := 390.0
+const DISENGAGE_DISTANCE := REACH + 90.0
 const MAX_JUMP := 255.0
+# 64 units for the widest leg pose plus 136 clear units between enemies.
+const SPACING := 200.0
 
 @export var arena_left := 32.0
 @export var arena_right := 1200.0
@@ -15,6 +18,9 @@ const MAX_JUMP := 255.0
 @onready var floor_y := position.y
 @onready var health := max_health
 var enemy_name := "ROOT CRAWLER"
+var left_neighbor
+var right_neighbor
+var flank_x := 0.0
 
 var state := &"idle"
 var elapsed := 0.0
@@ -27,7 +33,35 @@ var hit_player := false
 var question: Dictionary
 
 func _ready() -> void:
+	flank_x = position.x
 	$Skin.pose(state, facing, clock)
+
+func set_engaged(active: bool) -> void:
+	if active:
+		add_to_group("active_enemy")
+		_enter(&"crawl")
+	else:
+		remove_from_group("active_enemy")
+		_enter(&"idle")
+
+func can_switch_attacker() -> bool:
+	if state in [&"windup", &"recover"]:
+		return player.health <= 0 or absf(player.position.x - position.x) > DISENGAGE_DISTANCE
+	return state == &"crawl"
+
+func _safe_x(desired: float) -> float:
+	# A marked leap reserves its path until it lands or the player interrupts it.
+	var left := arena_left
+	var right := arena_right
+	if left_neighbor:
+		left = left_neighbor.position.x + SPACING
+		if left_neighbor.state in [&"windup", &"jump"]:
+			left = maxf(left, left_neighbor.land_x + SPACING)
+	if right_neighbor:
+		right = right_neighbor.position.x - SPACING
+		if right_neighbor.state in [&"windup", &"jump"]:
+			right = minf(right, right_neighbor.land_x - SPACING)
+	return clampf(desired, left, right)
 
 func _physics_process(delta: float) -> void:
 	if state == &"dead" or GameManager.is_transitioning or GameManager.equation_popup.visible:
@@ -35,10 +69,13 @@ func _physics_process(delta: float) -> void:
 	clock += delta
 	elapsed += delta
 	var gap: float = player.position.x - position.x
+	var moving := false
 	if state == &"idle":
-		if player.health > 0 and absf(gap) <= REACH:
-			add_to_group("active_enemy")
-			_enter(&"crawl")
+		if player.health > 0 and position.x != flank_x:
+			facing = signf(gap) if absf(gap) > 1 else facing
+			var next := move_toward(position.x, _safe_x(flank_x), 120.0 * delta)
+			moving = not is_equal_approx(next, position.x)
+			position.x = next
 	elif state == &"question":
 		# The popup has closed after a correct answer.
 		if health <= 0:
@@ -53,18 +90,17 @@ func _physics_process(delta: float) -> void:
 			GameManager.show_equation_popup(question.eq, question.ans, self)
 	elif state == &"jump":
 		_pounce()
-	elif player.health == 0 or absf(gap) > REACH + 90:
-		remove_from_group("active_enemy")
-		_enter(&"idle")
 	elif state == &"crawl":
 		if absf(gap) > 1:
 			facing = signf(gap)
 		var speed := 120.0 + 25.0 * (max_health - health)
-		var destination := clampf(player.position.x - facing * 76, arena_left, arena_right)
+		var destination := _safe_x(player.position.x - facing * 76)
 		position.x = move_toward(position.x, destination, speed * delta)
-		if elapsed >= 0.5 and absf(gap) <= MAX_JUMP:
+		var target := clampf(player.position.x, arena_left, arena_right)
+		var landing := _safe_x(target)
+		if elapsed >= 0.5 and absf(gap) <= MAX_JUMP and is_equal_approx(landing, target):
 			launch_x = position.x
-			land_x = clampf(player.position.x, arena_left, arena_right)
+			land_x = landing
 			# Reach the graph display as well as the two lower benches.
 			jump_height = clampf(floor_y - player.position.y + 46.0, 90, 260)
 			_enter(&"windup")
@@ -80,7 +116,8 @@ func _physics_process(delta: float) -> void:
 		elif elapsed >= 1.0:
 			_enter(&"crawl")
 
-	$Skin.pose(&"stunned" if state == &"question" else state, facing, clock)
+	var pose := &"crawl" if moving else state
+	$Skin.pose(&"stunned" if pose == &"question" else pose, facing, clock)
 	queue_redraw()
 
 func _enter(next: StringName) -> void:
@@ -124,7 +161,7 @@ func _stun() -> void:
 	Burst.spawn(get_parent(), global_position + Vector2.UP * 16, MINT, 1.2)
 
 func puzzle_title() -> String:
-	return "[color=#98ffad]ROOT CRAWLER[/color]\nSolve for x to damage the core."
+	return "[color=#98ffad]%s[/color]\nSolve for x to damage the core." % enemy_name
 
 func submit_answer(answer: float) -> void:
 	if state == &"question" and absf(answer - question.ans) < 0.01:
