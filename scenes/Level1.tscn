@@ -3,14 +3,14 @@
 [ext_resource type="Script" uid="uid://cuqtf1vbiit1w" path="res://scripts/level1.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/Player.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/EquationDoor.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://scenes/GraphPlatform.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/Checkpoint.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://scenes/CalculatorVirus.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/EquationPopup.tscn" id="7"]
 [ext_resource type="Texture2D" uid="uid://blcwqahwm4w07" path="res://assets/BackGrounds/bg1.png" id="8_ecr63"]
+[ext_resource type="PackedScene" path="res://scenes/TutorDrone.tscn" id="drone"]
+[ext_resource type="Script" uid="uid://c31r7t5f6yyop" path="res://scripts/ledge.gd" id="ledge"]
 
 [sub_resource type="RectangleShape2D" id="8"]
-size = Vector2(4000, 40)
+size = Vector2(1240, 40)
 
 [sub_resource type="RectangleShape2D" id="9"]
 size = Vector2(102, 11)
@@ -21,98 +21,60 @@ size = Vector2(133, 20)
 [sub_resource type="RectangleShape2D" id="11"]
 size = Vector2(329, 7.5)
 
-[sub_resource type="RectangleShape2D" id="12"]
-size = Vector2(380, 20)
-
 [node name="Level1" type="Node2D" unique_id=1385567400]
 script = ExtResource("1")
 
-[node name="Bg1" type="Sprite2D" parent="." unique_id=316826927]
+[node name="Bg1" type="Sprite2D" parent="." unique_id=316826927 groups=["room_art"]]
 position = Vector2(309, 433)
 scale = Vector2(0.7224811, 0.76419216)
 texture = ExtResource("8_ecr63")
 
 [node name="Ground" type="StaticBody2D" parent="." unique_id=169594866]
-position = Vector2(1500, 620)
+position = Vector2(309, 620)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Ground" unique_id=456461028]
 shape = SubResource("8")
 
-[node name="Platform4" type="StaticBody2D" parent="." unique_id=600088656]
-position = Vector2(1000, 960)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform4" unique_id=1103209366]
-shape = SubResource("9")
-one_way_collision = true
-
 [node name="Platform1" type="StaticBody2D" parent="." unique_id=122301377]
-position = Vector2(500, 480)
+position = Vector2(204, 528.5)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Platform1" unique_id=470837772]
-position = Vector2(-296, 48.5)
 shape = SubResource("9")
 one_way_collision = true
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform1/CollisionShape2D" unique_id=855210806]
-position = Vector2(-296, 48.5)
-shape = SubResource("9")
-one_way_collision = true
+script = ExtResource("ledge")
 
 [node name="Platform2" type="StaticBody2D" parent="." unique_id=1258348318]
-position = Vector2(900, 370)
+position = Vector2(845, 566)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Platform2" unique_id=1368241750]
-position = Vector2(-55, 196)
 shape = SubResource("10")
 one_way_collision = true
+script = ExtResource("ledge")
 
 [node name="Platform3" type="StaticBody2D" parent="." unique_id=1622202394]
-position = Vector2(1300, 260)
+position = Vector2(339.5, 498.75)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Platform3" unique_id=1563383020]
-position = Vector2(-960.5, 238.75)
 shape = SubResource("11")
 one_way_collision = true
-
-[node name="BossFloor" type="StaticBody2D" parent="." unique_id=1978013779]
-position = Vector2(1750, 260)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="BossFloor" unique_id=463933209]
-shape = SubResource("12")
-one_way_collision = true
+script = ExtResource("ledge")
 
 [node name="Player" parent="." unique_id=2011189109 instance=ExtResource("2")]
 position = Vector2(120, 560)
 
+[node name="TutorDrone" parent="." unique_id=168271579 instance=ExtResource("drone")]
+position = Vector2(435, 300)
+
 [node name="Door1" parent="." unique_id=1860650205 instance=ExtResource("3")]
-position = Vector2(645, 423)
+position = Vector2(645, 498)
 target_scene = "res://scenes/Level2.tscn"
-
-[node name="Door2" parent="." unique_id=825961420 instance=ExtResource("3")]
-position = Vector2(940, 370)
-equation_text = "x / 3 = 5"
-correct_answer = 15.0
-door_id = "door_2"
-
-[node name="Door3" parent="." unique_id=2119301139 instance=ExtResource("3")]
-position = Vector2(1340, 260)
-equation_text = "3x - 6 = 9"
-correct_answer = 5.0
-door_id = "door_3"
-
-[node name="GraphPlatform1" parent="." unique_id=112891324 instance=ExtResource("4")]
-position = Vector2(645, 281)
-amplitude = 100.0
-speed = 1.0
+destination_name = "Room 2"
 
 [node name="Checkpoint1" parent="." unique_id=1902319805 instance=ExtResource("5")]
 position = Vector2(643, 594)
 
 [node name="Checkpoint2" parent="." unique_id=47728155 instance=ExtResource("5")]
-position = Vector2(1080, 340)
-
-[node name="CalculatorVirus" parent="." unique_id=1695448709 instance=ExtResource("6")]
-position = Vector2(1750, 200)
+position = Vector2(272, 576)
 
 [node name="UILayer" type="CanvasLayer" parent="." unique_id=830558134]
 layer = 5
@@ -137,15 +99,16 @@ theme_override_font_sizes/font_size = 24
 text = "Score: 0"
 
 [node name="TimerLabel" type="Label" parent="HUD" unique_id=854339602]
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -320.0
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -150.0
 offset_top = 20.0
-offset_right = -20.0
+offset_right = 150.0
 offset_bottom = 55.0
+grow_horizontal = 2
 theme_override_font_sizes/font_size = 20
 text = "Next challenge: 60s"
-horizontal_alignment = 2
+horizontal_alignment = 1
 
 [node name="EquationPopup" parent="." unique_id=1440474335 instance=ExtResource("7")]

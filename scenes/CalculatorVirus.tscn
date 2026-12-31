@@ -1,31 +1,54 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/calculator_virus.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/calculator_virus.gd" id="boss"]
+[ext_resource type="Script" path="res://scripts/virus_sprite.gd" id="art"]
+[ext_resource type="AudioStream" path="res://assets/Combat/pulse.wav" id="pulse"]
+[ext_resource type="AudioStream" path="res://assets/Combat/impact.wav" id="impact"]
+[ext_resource type="AudioStream" path="res://assets/Combat/swing.wav" id="swoop"]
 
-[sub_resource type="CircleShape2D" id="2"]
-radius = 52.0
+[sub_resource type="StyleBoxFlat" id="panel"]
+bg_color = Color(0.04, 0.06, 0.15, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.28, 0.32, 0.48, 1)
 
-[node name="CalculatorVirus" type="Node2D"]
-script = ExtResource("1")
+[node name="CalculatorVirus" type="Node2D" groups=["active_enemy"]]
+script = ExtResource("boss")
 
-[node name="BodySprite" type="Sprite2D" parent="."]
-modulate = Color(0.8, 0.2, 0.9, 1)
+[node name="Skin" type="Node2D" parent="."]
+position = Vector2(950, 320)
+texture_filter = 1
+show_behind_parent = true
+script = ExtResource("art")
 
-[node name="ShieldSprite" type="Sprite2D" parent="."]
-modulate = Color(0.3, 0.5, 1, 0.6)
-scale = Vector2(2.5, 2.5)
+[node name="Pulse" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("pulse")
+volume_db = -5.0
 
-[node name="HealthLabel" type="Label" parent="."]
-position = Vector2(-50, -100)
-text = "HP: ♥ ♥ ♥"
+[node name="Impact" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("impact")
+volume_db = -4.0
 
-[node name="EquationLabel" type="RichTextLabel" parent="."]
-position = Vector2(-110, -145)
-custom_minimum_size = Vector2(220, 60)
-bbcode_enabled = true
-text = "[center]...[/center]"
+[node name="Swoop" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("swoop")
+pitch_scale = 0.72
+volume_db = -6.0
 
-[node name="HitArea" type="Area2D" parent="."]
+[node name="Display" type="CanvasLayer" parent="."]
+layer = 8
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="HitArea"]
-shape = SubResource("2")
+[node name="Status" type="Label" parent="Display"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -183.0
+offset_top = 20.0
+offset_right = 183.0
+offset_bottom = 94.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 18
+theme_override_constants/line_spacing = 4
+theme_override_styles/normal = SubResource("panel")
+horizontal_alignment = 1
+vertical_alignment = 1

@@ -1,0 +1,138 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/level3.gd" id="level"]
+[ext_resource type="Texture2D" path="res://assets/BackGrounds/robotics_lab.png" id="art"]
+[ext_resource type="PackedScene" path="res://scenes/Player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://scenes/RootCrawler.tscn" id="crawler"]
+[ext_resource type="PackedScene" path="res://scenes/EquationDoor.tscn" id="exit"]
+[ext_resource type="PackedScene" path="res://scenes/EquationPopup.tscn" id="quiz"]
+[ext_resource type="Script" path="res://scripts/ledge.gd" id="ledge"]
+
+[sub_resource type="RectangleShape2D" id="floor"]
+size = Vector2(1672, 40)
+
+[sub_resource type="RectangleShape2D" id="desk"]
+size = Vector2(444, 12)
+
+[sub_resource type="RectangleShape2D" id="bench"]
+size = Vector2(666, 12)
+
+[sub_resource type="RectangleShape2D" id="display"]
+size = Vector2(600, 10)
+
+[sub_resource type="RectangleShape2D" id="gate"]
+size = Vector2(10, 672)
+
+[node name="Level3" type="Node2D" groups=["advanced_algebra"]]
+script = ExtResource("level")
+
+[node name="RoboticsLab" type="Sprite2D" parent="." groups=["room_art"]]
+texture_filter = 1
+texture = ExtResource("art")
+centered = false
+
+[node name="Ground" type="StaticBody2D" parent="."]
+position = Vector2(836, 692)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ground"]
+shape = SubResource("floor")
+
+[node name="Ledges" type="StaticBody2D" parent="."]
+
+[node name="WindowDesk" type="CollisionShape2D" parent="Ledges"]
+position = Vector2(258, 595)
+shape = SubResource("desk")
+one_way_collision = true
+script = ExtResource("ledge")
+
+[node name="LabBench" type="CollisionShape2D" parent="Ledges"]
+position = Vector2(875, 589)
+shape = SubResource("bench")
+one_way_collision = true
+script = ExtResource("ledge")
+
+[node name="GraphDisplay" type="CollisionShape2D" parent="Ledges"]
+position = Vector2(858, 464)
+shape = SubResource("display")
+one_way_collision = true
+script = ExtResource("ledge")
+
+[node name="Player" parent="." instance=ExtResource("player")]
+position = Vector2(150, 648)
+
+[node name="RootCrawler" parent="." instance=ExtResource("crawler")]
+position = Vector2(665, 672)
+
+[node name="Gate" type="StaticBody2D" parent="."]
+position = Vector2(1240, 336)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Gate"]
+shape = SubResource("gate")
+
+[node name="Glow" type="Line2D" parent="Gate"]
+points = PackedVector2Array(0, -336, 0, 336)
+width = 16.0
+default_color = Color(0.93, 0.08, 0.38, 0.3)
+
+[node name="Beam" type="Line2D" parent="Gate"]
+points = PackedVector2Array(0, -336, 0, 336)
+width = 4.0
+default_color = Color(1, 0.3, 0.5, 1)
+
+[node name="Exit" parent="." instance=ExtResource("exit")]
+position = Vector2(1395, 571)
+door_id = "level3_exit"
+target_scene = "res://scenes/BossArena.tscn"
+destination_name = "the server room"
+
+[node name="UILayer" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="WrongFlash" type="ColorRect" parent="UILayer"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(1, 0, 0, 0.4)
+
+[node name="HUD" type="CanvasLayer" parent="."]
+layer = 8
+
+[node name="ScoreLabel" type="Label" parent="HUD"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 300.0
+offset_bottom = 55.0
+theme_override_font_sizes/font_size = 24
+text = "Score: 0"
+
+[node name="TimerLabel" type="Label" parent="HUD"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -150.0
+offset_top = 20.0
+offset_right = 150.0
+offset_bottom = 55.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 20
+theme_override_constants/outline_size = 5
+text = "Next challenge: 30s"
+horizontal_alignment = 1
+
+[node name="Objective" type="Label" parent="HUD"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -235.0
+offset_right = 235.0
+offset_top = 57.0
+offset_bottom = 86.0
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.61, 1, 0.83, 1)
+theme_override_constants/outline_size = 5
+text = "ROOM 03   /   Defeat the Root Crawler"
+horizontal_alignment = 1
+
+[node name="EquationPopup" parent="." instance=ExtResource("quiz")]
+challenge_interval_seconds = 30

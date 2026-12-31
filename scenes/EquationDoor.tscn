@@ -26,7 +26,7 @@ shape = SubResource("3")
 
 [node name="EquationLabel" type="Label" parent="."]
 position = Vector2(-64, -96)
-text = "2x + 4 = 10"
+text = "🔒"
 
 [node name="HintLabel" type="Label" parent="."]
 position = Vector2(-30, 56)

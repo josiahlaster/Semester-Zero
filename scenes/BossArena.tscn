@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_arena.gd" id="arena"]
+[ext_resource type="Texture2D" path="res://assets/BackGrounds/server_core.png" id="art"]
+[ext_resource type="PackedScene" path="res://scenes/Player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://scenes/CalculatorVirus.tscn" id="virus"]
+[ext_resource type="PackedScene" path="res://scenes/EquationPopup.tscn" id="popup"]
+
+[sub_resource type="RectangleShape2D" id="floor"]
+size = Vector2(1280, 64)
+
+[node name="BossArena" type="Node2D" groups=["advanced_algebra"]]
+script = ExtResource("arena")
+
+[node name="ServerCore" type="Sprite2D" parent="." groups=["room_art"]]
+position = Vector2(-1, -1)
+texture_filter = 1
+texture = ExtResource("art")
+centered = false
+
+[node name="Ground" type="StaticBody2D" parent="."]
+position = Vector2(640, 642)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ground"]
+shape = SubResource("floor")
+
+[node name="Player" parent="." instance=ExtResource("player")]
+position = Vector2(160, 586)
+z_index = 3
+
+[node name="CalculatorVirus" parent="." instance=ExtResource("virus")]
+
+[node name="HUD" type="CanvasLayer" parent="."]
+layer = 8
+
+[node name="ScoreLabel" type="Label" parent="HUD"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 280.0
+offset_bottom = 55.0
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+
+[node name="EquationPopup" parent="." instance=ExtResource("popup")]

@@ -1,23 +1,17 @@
 extends Node
 
-# — Question bank —
-const QUESTIONS: Array = [
-	{"eq": "2x + 4 = 10",   "ans": 3.0},
-	{"eq": "x / 3 = 5",     "ans": 15.0},
-	{"eq": "3x - 6 = 9",    "ans": 5.0},
-	{"eq": "5x = 25",       "ans": 5.0},
-	{"eq": "x + 7 = 15",    "ans": 8.0},
-	{"eq": "4x - 8 = 0",    "ans": 2.0},
-	{"eq": "x / 2 + 3 = 7", "ans": 8.0},
-	{"eq": "6x = 42",       "ans": 7.0},
-	{"eq": "2x + 1 = 13",   "ans": 6.0},
-	{"eq": "x - 9 = 4",     "ans": 13.0},
-]
+const AlgebraBank = preload("res://scripts/algebra_bank.gd")
+var questions := AlgebraBank.new()
 
 # — State —
 var equation_popup: Node = null
 var doors_opened: Array = []
 var score: int = 0
+var attempts := 0
+var correct := 0
+var enemies_defeated := 0
+var elapsed_seconds := 0.0
+var run_active := false
 var challenge_interval: float = 60.0  # seconds between timed challenges
 var time_until_next: float = 60.0
 var timer_active: bool = false
@@ -47,7 +41,11 @@ func _create_transition_overlay() -> void:
 	_transition_layer.add_child(_transition_rect)
 
 func _process(delta: float) -> void:
-	if not timer_active or equation_popup == null:
+	# Solving counts as play time. The notebook pauses the tree and scene fades
+	# are excluded so slow loads don't affect the result.
+	if run_active and not is_transitioning:
+		elapsed_seconds += delta
+	if is_transitioning or not timer_active or not is_instance_valid(equation_popup) or equation_popup.visible:
 		return
 	time_until_next -= delta
 	emit_signal("timer_tick", int(ceil(time_until_next)))
@@ -59,21 +57,38 @@ func start_timer() -> void:
 	time_until_next = challenge_interval
 	timer_active = true
 
-func register_popup(popup: Node) -> void:
+func register_popup(popup: Node, interval_seconds: int) -> void:
 	equation_popup = popup
+	run_active = true
+	challenge_interval = interval_seconds
 	start_timer()
 
 func show_equation_popup(equation: String, answer: float, source) -> void:
 	if equation_popup:
 		equation_popup.show_puzzle(equation, answer, source)
 
+func question_for_door(door_id: String) -> Dictionary:
+	return questions.for_door(door_id, get_tree().has_group("advanced_algebra"))
+
 func _fire_timed_challenge() -> void:
-	var q: Dictionary = QUESTIONS[randi() % QUESTIONS.size()]
+	var q := questions.draw(get_tree().has_group("advanced_algebra"))
 	show_equation_popup(q["eq"], q["ans"], null)  # null source = timed challenge
 
 func add_score(points: int) -> void:
 	score += points
 	emit_signal("score_changed", score)
+
+func record_answer(solved: bool) -> void:
+	attempts += 1
+	if solved:
+		correct += 1
+
+func record_defeat() -> void:
+	enemies_defeated += 1
+
+func finish_run() -> void:
+	run_active = false
+	timer_active = false
 
 func mark_door_opened(door_id: String) -> void:
 	if door_id not in doors_opened:
@@ -83,9 +98,23 @@ func is_door_open(door_id: String) -> bool:
 	return door_id in doors_opened
 
 func reset() -> void:
+	finish_run()
+	equation_popup = null
+	questions = AlgebraBank.new()
 	doors_opened.clear()
 	score = 0
+	attempts = 0
+	correct = 0
+	enemies_defeated = 0
+	elapsed_seconds = 0.0
+	challenge_interval = 60.0
 	time_until_next = challenge_interval
+
+func start_run() -> void:
+	if is_transitioning:
+		return
+	reset()
+	transition_to_scene("res://scenes/Level1.tscn")
 
 func transition_to_scene(scene_path: String) -> void:
 	if is_transitioning:
@@ -97,16 +126,13 @@ func transition_to_scene(scene_path: String) -> void:
 	fade_out.tween_property(_transition_rect, "modulate:a", 1.0, 0.5)
 	await fade_out.finished
 
-	# Change scene
-	get_tree().change_scene_to_file(scene_path)
-
-	# Wait one frame for the new scene to load
-	await get_tree().process_frame
-
-	# Re-register popup if the new scene has one
-	var popup = get_tree().get_first_node_in_group("equation_popup")
-	if popup:
-		register_popup(popup)
+	# Each room sets its camera limits and registers its own popup in _ready().
+	var tree := get_tree()
+	var error := tree.change_scene_to_file(scene_path)
+	if error == OK:
+		await tree.scene_changed
+	else:
+		push_error("Could not load %s (%s)" % [scene_path, error_string(error)])
 
 	# Fade from black
 	var fade_in := create_tween()

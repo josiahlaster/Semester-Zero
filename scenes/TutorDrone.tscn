@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/tutor_drone.gd" id="drone"]
+[ext_resource type="AudioStream" path="res://assets/Combat/pulse.wav" id="pulse"]
+[ext_resource type="AudioStream" path="res://assets/Combat/impact.wav" id="impact"]
+
+[sub_resource type="RectangleShape2D" id="shield"]
+size = Vector2(8, 600)
+
+[node name="TutorDrone" type="StaticBody2D" groups=["tutor_drone"]]
+z_index = 4
+script = ExtResource("drone")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("shield")
+
+[node name="Pulse" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("pulse")
+volume_db = -7.0
+max_polyphony = 3
+
+[node name="Impact" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("impact")
+volume_db = -5.0
+
+[node name="Tag" type="Label" parent="."]
+offset_left = -127.0
+offset_right = 93.0
+offset_top = 145.0
+offset_bottom = 169.0
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 0.78, 1, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 13
+text = "TUTOR DRONE"
