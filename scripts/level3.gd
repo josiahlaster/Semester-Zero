@@ -3,6 +3,8 @@ extends "res://scripts/level2.gd"
 const Crawler := preload("res://scripts/root_crawler.gd")
 
 @onready var gate: StaticBody2D = $Gate
+@onready var camera: Camera2D = $Player/Camera2D
+@onready var floor_bounds := _bounds($Ground/CollisionShape2D)
 @onready var crawlers: Array[Crawler] = [$RootCrawler, $RootCrawler2, $RootCrawler3]
 @onready var total := crawlers.size()
 var attacker: Crawler
@@ -11,16 +13,25 @@ func _ready() -> void:
 	super()
 	_on_timer_tick(ceili(GameManager.time_until_next))
 	# Frame the floor and the crawler's jump together.
-	var camera: Camera2D = $Player/Camera2D
 	camera.zoom = Vector2(1.4, 1.4)
 	camera.position.y = -105
 	camera.reset_smoothing()
 	camera.force_update_scroll()
+	# The floor is the fallback. Read the same one-way surfaces the player uses.
+	var surfaces: Array[Rect2] = [floor_bounds]
+	for ledge in $Ledges.get_children():
+		if ledge is CollisionShape2D and not ledge.disabled:
+			surfaces.append(_bounds(ledge))
 	for i in crawlers.size():
 		var crawler := crawlers[i]
+		crawler.surfaces = surfaces
+		crawler.facing = -1.0 if i % 2 == 0 else 1.0
 		crawler.enemy_name = "ROOT CRAWLER %d" % (i + 1)
 		crawler.defeated.connect(_on_defeated.bind(crawler))
 	_update_lineup()
+
+func _bounds(collider: CollisionShape2D) -> Rect2:
+	return (global_transform.affine_inverse() * collider.global_transform) * collider.shape.get_rect()
 
 func _update_lineup() -> void:
 	for i in crawlers.size():
@@ -29,6 +40,8 @@ func _update_lineup() -> void:
 	$HUD/Objective.text = "ROOM 03   /   Root Crawlers defeated   %d / %d" % [total - crawlers.size(), total]
 
 func _physics_process(_delta: float) -> void:
+	# Keep the floor above the controls from every ledge, following higher double jumps.
+	camera.position.y = clampf(floor_bounds.position.y - 155.0 - $Player.position.y, -105.0, 90.0)
 	if crawlers.is_empty() or GameManager.is_transitioning or $EquationPopup.visible:
 		return
 	# Keep one attacker through windup, jump, recovery and its math prompt.
@@ -42,12 +55,12 @@ func _physics_process(_delta: float) -> void:
 			if attacker:
 				attacker.set_engaged(true)
 	var lead := crawlers.find(attacker)
+	var target := attacker.landing_target().x if attacker else 0.0
 	for i in crawlers.size():
 		var crawler := crawlers[i]
-		crawler.flank_x = crawler.position.x
+		crawler.flank_x = INF
 		if not attacker or i == lead:
 			continue
-		var target := clampf($Player.position.x, crawler.arena_left, crawler.arena_right)
 		var offset := (i - lead) * (Crawler.SPACING + 16.0)
 		# Even the farthest crawler must be able to step back to make room.
 		if absf(crawler.position.x - target) <= maxf(Crawler.REACH, absf(offset)):

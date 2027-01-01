@@ -32,10 +32,17 @@ const ARC_SHOT_GAP := 0.25
 const ARC_INTERVAL := 1.2
 const ARC_FAST_INTERVAL := 1.0
 const WAKE_DISTANCE := 270.0
+const HOVER_X := -160.0
+const FLIGHT_LEFT := -350.0
+const FLIGHT_RIGHT := -36.0
+const KEEP_DISTANCE := 168.0
+const RETREAT_SPEED := 175.0
+const STRAIGHT_SHOT_SPACING := 400.0
 const CORE_RADIUS := 27.0
+const CORE_HP := 2
 const BOLT_RADIUS := 9.0
 
-enum Mode { PATROL, HOLD, HUNT, STUN, QUESTION, OFFLINE }
+enum Mode { PATROL, HUNT, STUN, QUESTION, OFFLINE }
 enum Model { TUTOR, ADVANCED, ARC }
 
 class Pulse:
@@ -53,15 +60,21 @@ class Pulse:
 
 @export var model := Model.TUTOR
 var stage := 0
+var core_health := CORE_HP
+var last_slash_id := -1
+var hit_flash := 0.0
+var shielded: bool:
+	get:
+		return stage < rounds().size()
 var max_health: int:
 	get:
-		return rounds().size()
+		return rounds().size() if shielded else CORE_HP
 var health: int:
 	get:
-		return max_health - stage
+		return max_health - stage if shielded else core_health
 var clock := 0.0
 var mode := Mode.PATROL
-var core := Vector2(-17, 218)
+var core := Vector2(HOVER_X, 218)
 var fire_left := 1.0
 var aim := Vector2.ZERO
 var stun_left := 0.0
@@ -76,19 +89,22 @@ func _ready() -> void:
 		tag.modulate = AMBER
 
 func _physics_process(delta: float) -> void:
-	if mode == Mode.OFFLINE or GameManager.equation_popup.visible:
+	if mode == Mode.OFFLINE or GameManager.is_transitioning or GameManager.equation_popup.visible:
 		return
 	clock += delta
+	hit_flash = maxf(0.0, hit_flash - delta)
 	queue_redraw()
+	if player.health == 0 and mode != Mode.PATROL:
+		mode = Mode.PATROL
+		remove_from_group("active_enemy")
+		player.combat_hint = ""
+		pulses.clear()
 	var target := to_local(player.global_position)
 	match mode:
 		Mode.QUESTION:
-			# Resume the fight only once the answer feedback is off screen.
-			if stage == rounds().size():
-				_defeat()
-				return
 			mode = Mode.HUNT
-			core.y -= 75
+			if shielded:
+				core.y = maxf(core.y - 75, -200)
 			fire_left = 0.9 if model == Model.ARC else 1.1
 			Burst.spawn(get_parent(), to_global(core), CYAN, 1.5)
 		Mode.STUN:
@@ -98,49 +114,64 @@ func _physics_process(delta: float) -> void:
 				var round_data: Array = rounds()[stage]
 				GameManager.show_equation_popup(round_data[0], round_data[1], self)
 			return
-		Mode.PATROL, Mode.HOLD:
-			if mode == Mode.PATROL:
-				core.y = 218 + roundf(9 * sin(clock * 3))
-			if target.x >= -WAKE_DISTANCE and player.health > 0:
+		Mode.PATROL:
+			core.y = 218 + roundf(9 * sin(clock * 3))
+			if player.health > 0 and (target.x >= -WAKE_DISTANCE or absf(core.x - target.x) <= 100):
 				mode = Mode.HUNT
 				add_to_group("active_enemy")
 				fire_left = 1.0 if model == Model.ARC else 1.25
-				if model == Model.ARC:
+				if not shielded:
+					_core_hint()
+				elif model == Model.ARC:
 					player.combat_hint = "Two shots per arc. Reflect either pulse or slash the drone."
 				else:
 					player.combat_hint = "Slash the drone or send its pulse back to expose a shield."
 		Mode.HUNT:
-			if player.health == 0 or target.x < -WAKE_DISTANCE - 45:
-				mode = Mode.PATROL if player.health == 0 else Mode.HOLD
-				remove_from_group("active_enemy")
-				player.combat_hint = ""
-				pulses.clear()
-			else:
-				_fight(delta, target)
+			_fight(delta, target)
 	tag.position = core + Vector2(-110, -73)
 
 func _fight(delta: float, target: Vector2) -> void:
-	if player.blade_reaches(to_global(core), CORE_RADIUS):
-		_expose()
+	if player.slash_id != last_slash_id and player.blade_reaches(to_global(core), CORE_RADIUS):
+		last_slash_id = player.slash_id
+		if shielded:
+			_expose()
+		else:
+			_strike_core()
 		return
 
-	# Straight shots still finish before the next cooldown. Arc volleys use a fixed cadence.
-	var waiting := model != Model.ARC and not pulses.is_empty()
 	for i in range(pulses.size() - 1, -1, -1):
 		if _advance_pulse(pulses[i], delta, target):
 			pulses.remove_at(i)
 		if mode != Mode.HUNT:
 			return
-	if waiting or player.health == 0:
+	if player.health == 0:
 		return
 
 	# Keep the muzzle in place until the trailing shot leaves.
 	if not pulses.is_empty() and pulses.back().delay > 0:
 		fire_left -= delta
 		return
+
+	# Retreat on either side of the player, without crossing the fixed gate.
+	# Keep the last position when the player backs away.
+	var gap := core.x - target.x
+	if absf(gap) < KEEP_DISTANCE:
+		var retreat_x := target.x + (KEEP_DISTANCE if gap > 0 else -KEEP_DISTANCE)
+		core.x = move_toward(core.x, clampf(retreat_x, FLIGHT_LEFT, FLIGHT_RIGHT), RETREAT_SPEED * delta)
+
+	# Keep the exposed core within reach even while an earlier shot is in flight.
+	if not shielded:
+		var low_hover := clampf(target.y - 30 + 8 * sin(clock * 4), -200, 245)
+		core.y = move_toward(core.y, low_hover, 180 * delta)
+
+	# A straight shot can keep traveling after the next cooldown begins.
+	if model != Model.ARC and not pulses.is_empty():
+		if pulses.back().position.distance_to(core) < STRAIGHT_SHOT_SPACING:
+			return
 	if fire_left > WARNING:
-		var altitude := clampf(target.y - 48 + 12 * sin(clock * 4), -200, 245)
-		core.y = move_toward(core.y, altitude, 150 * delta)
+		if shielded:
+			var altitude := clampf(target.y - 48 + 12 * sin(clock * 4), -200, 245)
+			core.y = move_toward(core.y, altitude, 150 * delta)
 		aim = target
 
 	fire_left -= delta
@@ -162,7 +193,7 @@ func _fire() -> void:
 		if direction == Vector2.ZERO:
 			direction = Vector2.LEFT
 		var origin := core + direction * 26
-		var speed := 180 + 45 * stage + (35 if model == Model.ADVANCED else 0)
+		var speed := 180 + 45 * mini(stage, 1) + (35 if model == Model.ADVANCED else 0)
 		pulses.append(Pulse.new(origin, direction * speed))
 		fire_left = 0.95 if stage == 0 and model == Model.TUTOR else 0.75
 		_muzzle_flash(origin)
@@ -184,7 +215,11 @@ func _advance_pulse(pulse: Pulse, delta: float, target: Vector2) -> bool:
 	if pulse.reflected:
 		pulse.position = pulse.position.move_toward(core, 520 * delta)
 		if pulse.position.distance_to(core) < CORE_RADIUS:
-			_expose(true)
+			if shielded:
+				_expose(true)
+			else:
+				Burst.spawn(get_parent(), to_global(pulse.position), CYAN)
+				return true
 		return false
 
 	pulse.position += pulse.velocity * delta + 0.5 * pulse.gravity * delta * delta
@@ -194,17 +229,25 @@ func _advance_pulse(pulse: Pulse, delta: float, target: Vector2) -> bool:
 		$Pulse.pitch_scale = 1.55
 		$Pulse.play()
 		Burst.spawn(get_parent(), to_global(pulse.position), CYAN)
-		player.combat_hint = "Reflected!"
+		if shielded:
+			player.combat_hint = "Reflected!"
 		return false
 	if absf(pulse.position.x - target.x) < 21 and absf(pulse.position.y - target.y) < 30:
 		player.take_hit(to_global(core))
 		return true
-	return pulse.position.distance_to(core) > 400 or pulse.position.y > 315
+	# Use the room edges so shots can reach a player far beyond the wake zone.
+	var point := to_global(pulse.position)
+	var camera: Camera2D = player.camera
+	return pulse.position.y > 315 or point.x < camera.limit_left - BOLT_RADIUS \
+		or point.x > camera.limit_right + BOLT_RADIUS \
+		or (model != Model.ARC and point.y < camera.limit_top - BOLT_RADIUS)
 
 func _arc_height() -> float:
 	return clampf(absf(aim.x - core.x) * 0.35, 45.0, 90.0)
 
 func _expose(reflected: bool = false) -> void:
+	if not shielded:
+		return
 	mode = Mode.STUN
 	$Impact.pitch_scale = 1.25
 	$Impact.play()
@@ -225,8 +268,30 @@ func submit_answer(answer: float) -> void:
 	if mode != Mode.QUESTION or stage >= rounds().size():
 		return
 	if absf(answer - rounds()[stage][1]) < 0.01:
+		# An attack paused during the quiz cannot hit the next shield or core.
+		last_slash_id = player.slash_id
 		stage += 1
-		player.combat_hint = "One shield left. Strike again or reflect another pulse."
+		if shielded:
+			player.combat_hint = "One shield left. Strike again or reflect another pulse."
+		else:
+			_core_hint()
+
+func _core_hint() -> void:
+	if core_health == CORE_HP:
+		player.combat_hint = "Shields down! Slash the drone twice with {attack}."
+	else:
+		player.combat_hint = "One more slash with {attack} to finish the drone!"
+
+func _strike_core() -> void:
+	core_health -= 1
+	if core_health == 0:
+		_defeat()
+		return
+	hit_flash = 0.12
+	$Impact.pitch_scale = 1.1
+	$Impact.play()
+	Burst.spawn(get_parent(), to_global(core), CORAL, 1.3)
+	_core_hint()
 
 func _defeat() -> void:
 	mode = Mode.OFFLINE
@@ -278,8 +343,10 @@ func _draw() -> void:
 				var tint: Color = COLORS[key]
 				if model == Model.ARC and key in ["p", "h"]:
 					tint = AMBER if key == "p" else Color("fff2a6")
-				if key == "g" and mode not in [Mode.PATROL, Mode.HOLD]:
+				if key == "g" and mode != Mode.PATROL:
 					tint = CYAN if mode == Mode.STUN else CORAL
+				if hit_flash > 0:
+					tint = Color.WHITE
 				draw_rect(Rect2(x * 4 - 34, y * 4 - 28, 4, 4), tint)
 	for i in range(rounds().size() - stage):
 		var angle := clock * 2 + i * PI

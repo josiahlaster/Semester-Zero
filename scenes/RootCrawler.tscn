@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/root_crawler.gd" id="brain"]
 [ext_resource type="Script" path="res://scripts/crawler_sprite.gd" id="skin"]
-[ext_resource type="AudioStream" path="res://assets/Combat/pulse.wav" id="charge"]
 [ext_resource type="AudioStream" path="res://assets/Combat/swing.wav" id="swing"]
 [ext_resource type="AudioStream" path="res://assets/Combat/impact.wav" id="impact"]
 
@@ -13,11 +12,6 @@ script = ExtResource("brain")
 [node name="Skin" type="Node2D" parent="."]
 texture_filter = 1
 script = ExtResource("skin")
-
-[node name="Warning" type="AudioStreamPlayer" parent="."]
-stream = ExtResource("charge")
-pitch_scale = 0.73
-volume_db = -6.0
 
 [node name="Leap" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("swing")

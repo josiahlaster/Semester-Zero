@@ -97,7 +97,6 @@ func _physics_process(delta: float) -> void:
 				else:
 					_rise()
 		Phase.QUESTION:
-			# The popup only closes once a correct answer's feedback has finished.
 			if health == 0:
 				_shutdown()
 			else:
@@ -110,6 +109,10 @@ func _enter(next: Phase, pose: String, hint: String) -> void:
 	player.combat_hint = hint
 
 func _rise() -> void:
+	# After a lethal quiz miss, let the next hit expose this same shield again.
+	if phase == Phase.QUESTION and not question.is_empty():
+		hits = shield - 1
+		question = {}
 	_enter(Phase.RISE, "idle", "Reflect a pulse or dodge and slash when the virus dives.")
 	start = skin.position
 	end = Vector2(950 if player.position.x < 640 else 330, 302)

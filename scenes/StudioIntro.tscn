@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/studio_intro.gd" id="intro"]
+[ext_resource type="Texture2D" path="res://assets/Studio/PlaySmithLogo.png" id="logo"]
+[ext_resource type="Shader" path="res://assets/Studio/badge.gdshader" id="badge"]
+[ext_resource type="AudioStream" path="res://assets/Combat/swing.wav" id="swing"]
+[ext_resource type="AudioStream" path="res://assets/Combat/impact.wav" id="strike"]
+
+[sub_resource type="ShaderMaterial" id="circle"]
+shader = ExtResource("badge")
+
+[node name="StudioIntro" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("intro")
+
+[node name="Badge" type="Sprite2D" parent="."]
+material = SubResource("circle")
+texture_filter = 4
+position = Vector2(640, 270)
+scale = Vector2(0.32, 0.32)
+texture = ExtResource("logo")
+
+[node name="Swing" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("swing")
+volume_db = -11.0
+pitch_scale = 0.82
+
+[node name="Strike" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("strike")
+volume_db = -10.0
+pitch_scale = 0.78

@@ -44,14 +44,16 @@ func _process(delta: float) -> void:
 	if solving and is_instance_valid(popup.current_source) and popup.current_source.is_in_group("active_enemy"):
 		enemy = popup.current_source
 	_update_enemy(enemy)
+	if hearts != player.health:
+		hearts = player.health
+		queue_redraw()
 	if puzzle_open:
 		return
 	var old_intro := intro_left
 	intro_left = maxf(0.0, intro_left - delta)
 	var refill := 1.0 - clampf(player.dash_cooldown / player.DASH_COOLDOWN, 0.0, 1.0)
 	var pixels := floori(99.0 * refill)
-	if hearts != player.health or charge != pixels or hint != player.combat_hint or (old_intro > 0 and intro_left == 0):
-		hearts = player.health
+	if charge != pixels or hint != player.combat_hint or (old_intro > 0 and intro_left == 0):
 		charge = pixels
 		hint = player.combat_hint
 		queue_redraw()
@@ -62,12 +64,13 @@ func _update_enemy(enemy) -> void:
 			enemy_max = 0
 			queue_redraw()
 		return
-	if enemy_name == enemy.enemy_name and enemy_health == enemy.health and enemy_max == enemy.max_health:
+	var shielded: bool = enemy.is_in_group("tutor_drone") and enemy.shielded
+	if enemy_name == enemy.enemy_name and enemy_health == enemy.health and enemy_max == enemy.max_health and enemy_shielded == shielded:
 		return
 	enemy_name = enemy.enemy_name
 	enemy_health = enemy.health
 	enemy_max = enemy.max_health
-	enemy_shielded = enemy.is_in_group("tutor_drone")
+	enemy_shielded = shielded
 	queue_redraw()
 
 func _draw_enemy() -> void:
@@ -90,12 +93,12 @@ func _draw_enemy() -> void:
 func _draw() -> void:
 	if enemy_max > 0:
 		_draw_enemy()
-	if puzzle_open:
-		return
-	_panel(Rect2(20, 60, 176, 72))
+	_panel(Rect2(20, 60, 176, 46 if puzzle_open else 72))
 	_text("HP", 32, 90, 40, 15, TEXT)
 	for i in 3:
 		_heart(Vector2(84 + i * 36, 72), i < hearts)
+	if puzzle_open:
+		return
 	_text("DASH", 32, 119, 46, 14, CYAN)
 	draw_rect(Rect2(84, 108, 99, 10), Color("293450"))
 	if charge > 0:

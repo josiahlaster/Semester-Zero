@@ -61,13 +61,13 @@ script = ExtResource("ledge")
 position = Vector2(150, 648)
 
 [node name="RootCrawler" parent="." instance=ExtResource("crawler")]
-position = Vector2(570, 672)
+position = Vector2(620, 672)
 
 [node name="RootCrawler2" parent="." instance=ExtResource("crawler")]
-position = Vector2(850, 672)
+position = Vector2(860, 583)
 
 [node name="RootCrawler3" parent="." instance=ExtResource("crawler")]
-position = Vector2(1130, 672)
+position = Vector2(1100, 459)
 
 [node name="Gate" type="StaticBody2D" parent="."]
 position = Vector2(1240, 336)

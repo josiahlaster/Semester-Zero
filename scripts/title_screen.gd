@@ -2,6 +2,7 @@ extends "res://scripts/menu_base.gd"
 
 const QUAD := preload("res://assets/BackGrounds/campus_quad.png")
 const TitleDuel := preload("res://scripts/title_duel.gd")
+const Credits := preload("res://scripts/credits.gd")
 
 # Seven-pixel letterforms keep the two rows of the logo on the same grid.
 const LETTERS := {
@@ -16,6 +17,7 @@ const LETTERS := {
 var menu := Control.new()
 var controls: Panel
 var learn: Button
+var credits_button: Button
 var pointer := 0.0
 var bindings: Array[Label] = []
 const ACTIONS := ["move", "jump", "dash", "attack", "interact", "notebook", "cancel"]
@@ -27,12 +29,14 @@ func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_NEAREST
 	add_child(menu)
 	menu.add_child(TitleDuel.new())
-	var start := _button(menu, "NEW GAME", Rect2(164, 389, 356, 55), _start)
-	learn = _button(menu, "HOW TO PLAY", Rect2(164, 455, 356, 55), _show_controls)
-	var leave := _button(menu, "EXIT", Rect2(164, 521, 356, 55), _quit)
-	for button in [start, learn, leave]:
+	var start := _button(menu, "NEW GAME", Rect2(164, 373, 356, 55), _start)
+	learn = _button(menu, "HOW TO PLAY", Rect2(164, 439, 356, 55), _show_controls)
+	credits_button = _button(menu, "CREDITS", Rect2(164, 505, 356, 55), _show_credits)
+	var leave := _button(menu, "EXIT", Rect2(164, 571, 356, 55), _quit)
+	var buttons: Array[Button] = [start, learn, credits_button, leave]
+	for button in buttons:
 		button.focus_entered.connect(func(): pointer = button.position.y + 27)
-	_cycle([start, learn, leave])
+	_cycle(buttons)
 	_text(self, "DEMO", Rect2(36, 650, 400, 40), 26, LILAC)
 
 func _refresh_prompts() -> void:
@@ -48,10 +52,19 @@ func _quit() -> void:
 	await get_tree().create_timer(0.35).timeout
 	get_tree().quit()
 
+func _show_credits() -> void:
+	menu.hide()
+	var credits := Credits.new()
+	credits.closed.connect(func():
+		menu.show()
+		credits_button.grab_focus()
+	)
+	add_child(credits)
+
 func _show_controls() -> void:
 	menu.hide()
 	if not controls:
-		controls = _panel(self, Rect2(66, 58, 630, 535), BLUE)
+		controls = _panel(self, Rect2(66, 58, 630, 578), BLUE)
 		_text(controls, "HOW TO PLAY", Rect2(36, 12, 558, 64), 54, BLUE)
 		var actions := ["Move left or right", "Jump twice", "Dash through danger", "Slash or reflect a shot", "Use an equation door", "Open your notebook", "Close your notebook"]
 		for i in ACTIONS.size():
@@ -59,8 +72,10 @@ func _show_controls() -> void:
 			_text(controls, actions[i], Rect2(270, 85 + 40 * i, 335, 36), 31)
 		Controls.device_changed.connect(_refresh_prompts)
 		_refresh_prompts()
-		_text(controls, "Expose enemy shields, then solve for x.", Rect2(36, 384, 570, 38), 31, LILAC)
-		_button(controls, "BACK", Rect2(36, 450, 558, 54), _back)
+		_text(controls, "Solve both shield equations, then slash the drone twice.", Rect2(36, 369, 558, 38), 27, LILAC)
+		_text(controls, "You have 30s per enemy problem. A timeout counts as a miss.", Rect2(36, 409, 558, 30), 24)
+		_text(controls, "Two misses on the same enemy or door problem cost one heart.", Rect2(36, 438, 558, 30), 24)
+		_button(controls, "BACK", Rect2(36, 494, 558, 54), _back)
 	controls.show()
 	controls.get_child(-1).grab_focus()
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/equation_popup.gd" id="1"]
 
@@ -11,6 +11,12 @@ border_width_bottom = 3
 border_color = Color(0.4, 0.55, 0.79, 1)
 shadow_color = Color(0.01, 0.01, 0.05, 0.65)
 shadow_size = 12
+
+[sub_resource type="StyleBoxFlat" id="clock_track"]
+bg_color = Color(0.16, 0.2, 0.33, 1)
+
+[sub_resource type="StyleBoxFlat" id="clock_fill"]
+bg_color = Color(1, 1, 1, 1)
 
 [node name="EquationPopup" type="CanvasLayer"]
 script = ExtResource("1")
@@ -31,6 +37,30 @@ offset_top = 24.0
 offset_right = -24.0
 offset_bottom = -24.0
 theme_override_constants/separation = 12
+
+[node name="Status" type="HBoxContainer" parent="Panel/VBox"]
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="Clock" type="Label" parent="Panel/VBox/Status"]
+custom_minimum_size = Vector2(145, 30)
+theme_override_font_sizes/font_size = 19
+text = "Time left   30s"
+
+[node name="TimeBar" type="ProgressBar" parent="Panel/VBox/Status"]
+custom_minimum_size = Vector2(0, 10)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("clock_track")
+theme_override_styles/fill = SubResource("clock_fill")
+max_value = 30.0
+step = 0.01
+value = 30.0
+show_percentage = false
+
+[node name="Risk" type="Label" parent="Panel/VBox/Status"]
+theme_override_font_sizes/font_size = 17
+text = "Two misses cost one heart"
 
 [node name="EquationLabel" type="RichTextLabel" parent="Panel/VBox"]
 custom_minimum_size = Vector2(0, 80)

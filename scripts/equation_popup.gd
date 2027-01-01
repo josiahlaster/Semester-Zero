@@ -1,7 +1,16 @@
 extends CanvasLayer
 
+const ENEMY_SECONDS := 30.0
+const ALERT := Color("ff7688")
+const MINT := Color("91ffce")
+
 @export_range(5, 300, 1) var challenge_interval_seconds := 60
 
+@onready var player = $"../Player"
+@onready var status: HBoxContainer = $Panel/VBox/Status
+@onready var clock: Label = $Panel/VBox/Status/Clock
+@onready var time_bar: ProgressBar = $Panel/VBox/Status/TimeBar
+@onready var risk: Label = $Panel/VBox/Status/Risk
 @onready var panel: Panel = $Panel
 @onready var equation_label: RichTextLabel = $Panel/VBox/EquationLabel
 @onready var feedback_label: Label = $Panel/VBox/FeedbackLabel
@@ -12,6 +21,8 @@ extends CanvasLayer
 var correct_answer: float = 0.0
 var problem := ""
 var current_source = null  # null means timed challenge (no door)
+var seconds_left := 0.0
+var misses := 0
 var pad := HBoxContainer.new()
 var digits := GridContainer.new()
 var pad_help := Label.new()
@@ -19,7 +30,11 @@ var selected_digit := 4
 
 func _ready() -> void:
 	GameManager.register_popup(self, challenge_interval_seconds)
+	time_bar.max_value = ENEMY_SECONDS
 	hide()
+	var next_challenge := get_node_or_null("../HUD/TimerLabel")
+	if next_challenge:
+		visibility_changed.connect(func(): next_challenge.visible = not visible)
 	_build_pad()
 	Controls.device_changed.connect(focus_answer)
 	submit_btn.pressed.connect(_on_submit)
@@ -35,19 +50,73 @@ func show_puzzle(equation: String, answer: float, source) -> void:
 	problem = equation
 	correct_answer = answer
 	current_source = source
+	misses = 0
 
-	var is_timed := (source == null)
-	var title := "[color=yellow]⏰ MATH CHALLENGE![/color]" if is_timed else "[color=cyan]EQUATION DOOR[/color]"
-	if source and source.has_method("puzzle_title"):
+	var optional_challenge := (source == null)
+	var is_enemy: bool = source != null and source.has_method("puzzle_title")
+	status.visible = not optional_challenge
+	clock.visible = is_enemy
+	time_bar.visible = is_enemy
+	seconds_left = ENEMY_SECONDS if is_enemy else 0.0
+	_update_risk()
+	var title := "[color=yellow]⏰ MATH CHALLENGE![/color]" if optional_challenge else "[color=cyan]EQUATION DOOR[/color]"
+	if is_enemy:
+		_update_clock()
 		title = source.puzzle_title()
 	equation_label.text = "[center]%s\n\n[b]%s[/b][/center]" % [title, equation]
 
 	feedback_label.text = ""
 	answer_input.text = ""
-	close_btn.visible = is_timed  # timed challenges can be skipped; doors cannot
+	close_btn.visible = optional_challenge
 	selected_digit = 4
 	show()
 	focus_answer()
+
+func _process(delta: float) -> void:
+	# This timer belongs to the active problem and pauses with the notebook.
+	if not visible or problem.is_empty() or seconds_left <= 0 or GameManager.is_transitioning:
+		return
+	seconds_left -= delta
+	if seconds_left <= 0.00001:
+		GameManager.record_answer(false)
+		seconds_left = ENEMY_SECONDS
+		_miss("Time's up!")
+	_update_clock()
+
+func _update_clock() -> void:
+	var seconds := ceili(seconds_left)
+	clock.text = "Time left   %ds" % seconds
+	clock.modulate = ALERT if seconds <= 5 else (Color("ffbe55") if seconds <= 10 else MINT)
+	time_bar.self_modulate = clock.modulate
+	time_bar.value = seconds_left
+
+func _update_risk() -> void:
+	risk.text = "Two misses cost one heart" if misses == 0 else "One more miss costs a heart"
+	risk.modulate = Color("d0ddff") if misses == 0 else Color("ffbe55")
+
+func _miss(reason: String) -> void:
+	answer_input.clear()
+	misses += 1
+	if misses == 2:
+		misses = 0
+		player.lose_heart()
+		if player.health == 0:
+			_feedback("Out of hearts! Returning to the checkpoint.", ALERT)
+			_finish()
+			return
+		_feedback(reason + " You lost one heart. Try again.", ALERT)
+	else:
+		_feedback(reason + " Try again.", Color("ffbe55"))
+	_update_risk()
+
+func _finish() -> void:
+	# Stop input and the clock during feedback, then release combat or respawn.
+	problem = ""
+	seconds_left = 0.0
+	status.hide()
+	await get_tree().create_timer(0.8).timeout
+	if problem.is_empty():
+		hide()
 
 func _build_pad() -> void:
 	var column := $Panel/VBox
@@ -116,7 +185,7 @@ func _type_digit(key: String) -> void:
 	feedback_label.text = ""
 
 func _on_submit() -> void:
-	if not visible or problem.is_empty() or GameManager.is_transitioning:
+	if not visible or problem.is_empty() or get_tree().paused or GameManager.is_transitioning:
 		return
 	var raw := answer_input.text.strip_edges()
 	if not raw.is_valid_float() or not is_finite(raw.to_float()):
@@ -128,20 +197,19 @@ func _on_submit() -> void:
 	var solved := absf(answer - correct_answer) < 0.01
 	GameManager.record_answer(solved)
 	if solved:
-		problem = ""
 		_feedback("✓ Correct! +1 Point", Color.GREEN)
 		GameManager.add_score(1)
 		if current_source and current_source.has_method("submit_answer"):
 			current_source.submit_answer(answer)
 			if current_source.is_in_group("tutor_drone"):
-				_feedback("Drone defeated! +1 Point" if current_source.stage == 2 else "Shield broken! +1 Point", Color.GREEN)
-		await get_tree().create_timer(0.8).timeout
-		hide()
+				_feedback("Shield broken! +1 Point" if current_source.shielded else "Shields down! Slash twice. +1 Point", Color.GREEN)
+		_finish()
+	elif current_source:
+		current_source.submit_answer(answer)
+		_miss("Incorrect.")
 	else:
+		answer_input.clear()
 		_feedback("✗ Wrong! Try again.", Color.RED)
-		answer_input.text = ""
-		if current_source and current_source.has_method("submit_answer"):
-			current_source.submit_answer(answer)
 
 func _feedback(msg: String, color: Color) -> void:
 	feedback_label.text = msg

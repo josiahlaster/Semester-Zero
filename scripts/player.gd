@@ -23,6 +23,7 @@ var last_checkpoint_pos := Vector2.ZERO
 var health := MAX_HEALTH
 var combat_hint := ""
 var dash_cooldown := 0.0
+var slash_id := 0
 
 var _facing := 1.0
 var _dash_left := 0.0
@@ -121,6 +122,7 @@ func _move_and_attack(delta: float) -> void:
 		_trail_left = 0
 		Burst.spawn(get_parent(), global_position, CYAN, 0.55)
 	if Input.is_action_just_pressed("attack") and _slash_left == 0:
+		slash_id += 1
 		_slash_left = SLASH_DURATION
 		$Swing.play()
 		anim.stop()
@@ -153,6 +155,13 @@ func blade_reaches(point: Vector2, radius: float) -> bool:
 func take_hit(from: Vector2) -> void:
 	if _invulnerable > 0 or _dash_left > 0 or health == 0:
 		return
+	lose_heart()
+	velocity = Vector2(-210 if from.x >= global_position.x else 210, -125)
+
+# Puzzle penalties share the hit and death effects without combat immunity or knockback.
+func lose_heart() -> void:
+	if health == 0:
+		return
 	health -= 1
 	if health == 0:
 		died.emit()
@@ -160,9 +169,9 @@ func take_hit(from: Vector2) -> void:
 	_invulnerable = 1.1
 	_stagger_left = 0.17 if health > 0 else 0.78
 	_jump_buffer = 0
+	_dash_left = 0
 	_slash_left = 0
 	queue_redraw()
-	velocity = Vector2(-210 if from.x >= global_position.x else 210, -125)
 	Burst.spawn(get_parent(), global_position, Color("ff517f"), 1.1)
 
 func _animate() -> void:

@@ -47,6 +47,8 @@ func _process(delta: float) -> void:
 		elapsed_seconds += delta
 	if is_transitioning or not timer_active or not is_instance_valid(equation_popup) or equation_popup.visible:
 		return
+	if equation_popup.player.health <= 0:
+		return
 	time_until_next -= delta
 	emit_signal("timer_tick", int(ceil(time_until_next)))
 	if time_until_next <= 0.0:
