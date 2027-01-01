@@ -4,7 +4,7 @@ const Virus = preload("res://scripts/virus_sprite.gd")
 const SHOTS := [
 	{
 		"art": CAMPUS, "speaker": "RUNNER",
-		"line": "I went back for my MATH 1100 notebook.\nThen the doors locked and every screen lit up.",
+		"line": "I went back for my MATH notes.\nThen the doors locked and every screen lit up.",
 	},
 	{
 		"art": preload("res://assets/BackGrounds/server_core.png"), "speaker": "CALCULATOR VIRUS",
